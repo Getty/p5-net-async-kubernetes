@@ -1,6 +1,7 @@
 Revision history for Net-Async-Kubernetes
 
 {{$NEXT}}
+ - Requires IO::K8s 1.113.
  - The Warning headers of an API response reach the new on_warning
    callback: the response headers are handed on from the HTTP and the
    streaming transport, so a dropped field or a deprecated API is no

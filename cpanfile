@@ -7,7 +7,7 @@ requires 'IO::Async', '0.80';
 requires 'IO::Async::Loop';
 requires 'IO::Async::Notifier';
 requires 'IO::Async::SSL', '0.12';
-requires 'IO::K8s', '1.112';
+requires 'IO::K8s', '1.113';
 requires 'IO::Socket::SSL';
 requires 'Kubernetes::REST', '1.111';
 requires 'Net::Async::HTTP', '0.49';
