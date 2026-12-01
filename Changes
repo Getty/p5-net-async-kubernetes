@@ -1,5 +1,7 @@
 Revision history for Net-Async-Kubernetes
 
+{{$NEXT}}
+
 0.013     2026-12-01 15:18:13Z
  - Requires IO::K8s 1.113.
  - The Warning headers of an API response reach the new on_warning
