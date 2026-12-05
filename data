@@ -1,0 +1,16 @@
+---
+class: standard
+created: 2026-12-05T04:14:41Z
+id: 86
+priority: low
+status: backlog
+tags:
+- bug
+- names
+title: 'Name guards test for truth: a resource named 0 is refused'
+updated: 2026-12-05T04:14:41Z
+---
+
+Found from the Kubernetes::REST side (its k86, 2026-12-05). Kubernetes::REST now accepts "0" as a resource name and a namespace (defined && length instead of truth). Its build_path croaks on an empty name instead of returning the collection path.
+
+The name guards in lib/Net/Async/Kubernetes.pm (around lines 797, 895, 945, 1011, 1026 and 1364) still test for truth, so a resource named 0 is refused here. Switch them to defined && length, and keep refusing an empty name before any request.
