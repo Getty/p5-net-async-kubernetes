@@ -9,7 +9,7 @@ requires 'IO::Async::Notifier';
 requires 'IO::Async::SSL', '0.12';
 requires 'IO::K8s', '1.114';
 requires 'IO::Socket::SSL';
-requires 'Kubernetes::REST', '1.114';
+requires 'Kubernetes::REST', '1.115';
 requires 'Net::Async::HTTP', '0.49';
 requires 'Net::Async::WebSocket::Client', '0.14';
 requires 'Protocol::WebSocket';
