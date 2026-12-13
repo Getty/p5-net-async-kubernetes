@@ -398,7 +398,8 @@ sub update_status {
     my ($class, $error) = $self->kube->_object_class('update_status', $object);
     return Future->fail($error) unless defined $class;
     my $metadata = $object->metadata or return Future->fail("object must have metadata");
-    $metadata->name or return Future->fail("object must have metadata.name");
+    my $name = $metadata->name;
+    return Future->fail("object must have metadata.name") unless defined $name && length $name;
 
     return $self->kube->update_status($object);
 }

@@ -774,7 +774,9 @@ sub get {
     my %args;
     if (@rest_args == 1) {
         $args{name} = $rest_args[0];
-    } elsif (@rest_args >= 2 && $rest_args[0] !~ /^(name|namespace)$/) {
+    } elsif (@rest_args >= 2
+        && (!defined($rest_args[0]) || $rest_args[0] !~ /^(name|namespace)$/)
+    ) {
         $args{name} = shift @rest_args;
         return Future->fail("Invalid arguments to get()") if @rest_args % 2;
         %args = (%args, @rest_args);
@@ -794,7 +796,7 @@ sub get {
 
     my ($class, $error) = $self->_resolve_class($short_class);
     return Future->fail($error) unless defined $class;
-    return Future->fail("name required for get") unless $args{name};
+    return Future->fail("name required for get") unless defined $args{name} && length $args{name};
 
     (my $path, $error) = $self->_request_path($class, $short_class, %args);
     return Future->fail($error) unless defined $path;
@@ -892,7 +894,8 @@ sub update {
     my ($class, $error) = $self->_object_class('update', $object);
     croak $error unless defined $class;
     my $metadata = $object->metadata or croak "object must have metadata";
-    my $name = $metadata->name or croak "object must have metadata.name";
+    my $name = $metadata->name;
+    croak "object must have metadata.name" unless defined $name && length $name;
     my $namespace = $metadata->namespace;
 
     (my $path, $error) = $self->_request_path($class, $object,
@@ -942,7 +945,8 @@ sub update_status {
     my ($class, $error) = $self->_object_class('update_status', $object);
     croak $error unless defined $class;
     my $metadata = $object->metadata or croak "object must have metadata";
-    my $name = $metadata->name or croak "object must have metadata.name";
+    my $name = $metadata->name;
+    croak "object must have metadata.name" unless defined $name && length $name;
     my $namespace = $metadata->namespace;
 
     (my $path, $error) = $self->_request_path($class, $object,
@@ -1008,7 +1012,8 @@ sub _patch_args {
         ($class, my $error) = $self->_object_class($label, $object);
         return $error unless defined $class;
         my $metadata = $object->metadata or return "object must have metadata";
-        $name = $metadata->name or return "object must have metadata.name";
+        $name = $metadata->name;
+        return "object must have metadata.name" unless defined $name && length $name;
         $namespace = $metadata->namespace;
         return "Invalid arguments to $label()" if @rest_args % 2;
         %args = @rest_args;
@@ -1023,7 +1028,8 @@ sub _patch_args {
 
         ($class, my $error) = $self->_resolve_class($class_or_object);
         return $error unless defined $class;
-        $name = $args{name} or return "name required for $label";
+        $name = $args{name};
+        return "name required for $label" unless defined $name && length $name;
         $namespace = $args{namespace};
         $patch = $args{patch} // return "$label requires 'patch' parameter";
         $patch_type = $args{type} // $default_type;
@@ -1280,7 +1286,7 @@ sub _named_args {
     my %args;
     if (@rest_args >= 1
         && !ref($rest_args[0])
-        && $rest_args[0] !~ /^(?:$keys)$/
+        && (!defined($rest_args[0]) || $rest_args[0] !~ /^(?:$keys)$/)
     ) {
         $args{name} = shift @rest_args;
         return "Invalid arguments to $label()" if @rest_args % 2;
@@ -1361,7 +1367,8 @@ sub _delete_request {
         ($class, my $error) = $self->_object_class('delete', $object);
         return Future->fail($error) unless defined $class;
         my $metadata = $object->metadata or return Future->fail("object must have metadata");
-        $name = $metadata->name or return Future->fail("object must have metadata.name");
+        $name = $metadata->name;
+        return Future->fail("object must have metadata.name") unless defined $name && length $name;
         $namespace = $metadata->namespace;
         return Future->fail("Invalid arguments to delete()") if @rest_args % 2;
         %options = @rest_args;
@@ -1370,7 +1377,9 @@ sub _delete_request {
         my %args;
         if (@rest_args == 1) {
             $args{name} = $rest_args[0];
-        } elsif (@rest_args >= 2 && $rest_args[0] !~ /^(name|namespace|propagationPolicy)$/) {
+        } elsif (@rest_args >= 2
+            && (!defined($rest_args[0]) || $rest_args[0] !~ /^(name|namespace|propagationPolicy)$/)
+        ) {
             $args{name} = shift @rest_args;
             return Future->fail("Invalid arguments to delete()") if @rest_args % 2;
             %args = (%args, @rest_args);
@@ -1382,7 +1391,8 @@ sub _delete_request {
 
         ($class, my $error) = $self->_resolve_class($class_or_object);
         return Future->fail($error) unless defined $class;
-        $name = delete $args{name} or return Future->fail("name required for delete");
+        $name = delete $args{name};
+        return Future->fail("name required for delete") unless defined $name && length $name;
         $namespace = delete $args{namespace};
         %options = %args;
         @known = qw( name namespace propagationPolicy );
@@ -1509,7 +1519,8 @@ sub ensure {
     my $is_pvc = $api_version eq 'v1'       && $kind eq 'PersistentVolumeClaim';
     my $is_job = $api_version eq 'batch/v1' && $kind eq 'Job';
     my $metadata = $object->metadata or croak "object must have metadata";
-    my $name = $metadata->name or croak "object must have metadata.name";
+    my $name = $metadata->name;
+    croak "object must have metadata.name" unless defined $name && length $name;
     my $namespace = $metadata->namespace;
     (my $path, $error) = $self->_request_path($class, $object,
         name => $name, namespace => $namespace);
@@ -1921,7 +1932,7 @@ sub log {
         on_line ));
     return Future->fail($arg_error) if defined $arg_error;
 
-    return Future->fail("name required for log") unless $args{name};
+    return Future->fail("name required for log") unless defined $args{name} && length $args{name};
 
     my $on_line       = delete $args{on_line};
     my $container     = delete $args{container};
@@ -2027,7 +2038,7 @@ sub port_forward {
             on_close on_error ));
     return Future->fail($arg_error) if defined $arg_error;
 
-    return Future->fail("name required for port_forward") unless $args{name};
+    return Future->fail("name required for port_forward") unless defined $args{name} && length $args{name};
 
     my $ports = delete $args{ports};
     return Future->fail("ports required for port_forward") unless defined $ports;
@@ -2170,7 +2181,7 @@ sub port_forward_listen {
         qw( name namespace ports host subprotocol on_error ));
     return Future->fail($arg_error) if defined $arg_error;
 
-    return Future->fail("name required for port_forward_listen") unless $args{name};
+    return Future->fail("name required for port_forward_listen") unless defined $args{name} && length $args{name};
 
     my $ports = delete $args{ports};
     return Future->fail("ports required for port_forward_listen")
@@ -2257,7 +2268,7 @@ sub exec {
         container stdin stdout stderr tty subprotocol on_open on_frame on_close on_error ));
     return Future->fail($arg_error) if defined $arg_error;
 
-    return Future->fail("name required for exec") unless $args{name};
+    return Future->fail("name required for exec") unless defined $args{name} && length $args{name};
 
     my $command = delete $args{command};
     return Future->fail("command required for exec") unless defined $command;
@@ -2357,7 +2368,7 @@ sub attach {
         container stdin stdout stderr tty subprotocol on_open on_frame on_close on_error ));
     return Future->fail($arg_error) if defined $arg_error;
 
-    return Future->fail("name required for attach") unless $args{name};
+    return Future->fail("name required for attach") unless defined $args{name} && length $args{name};
 
     my $container = delete $args{container};
     my $stdin  = delete($args{stdin})  ? 1 : 0;
@@ -2449,7 +2460,7 @@ sub cp_to_pod {
         qw( name namespace container local remote chunk_size ));
     return Future->fail($arg_error) if defined $arg_error;
 
-    return Future->fail("name required for cp_to_pod") unless $args{name};
+    return Future->fail("name required for cp_to_pod") unless defined $args{name} && length $args{name};
 
     my $local = delete $args{local};
     my $remote = delete $args{remote};
@@ -2559,7 +2570,7 @@ sub cp_from_pod {
         qw( name namespace container local remote ));
     return Future->fail($arg_error) if defined $arg_error;
 
-    return Future->fail("name required for cp_from_pod") unless $args{name};
+    return Future->fail("name required for cp_from_pod") unless defined $args{name} && length $args{name};
 
     my $local = delete $args{local};
     my $remote = delete $args{remote};

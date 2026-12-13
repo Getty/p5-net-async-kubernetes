@@ -1,6 +1,7 @@
 Revision history for Net-Async-Kubernetes
 
 {{$NEXT}}
+  - Accepts "0" as a Kubernetes resource name.
   - Requires IO::K8s 1.114 and Kubernetes::REST 1.115.
 
 0.013     2026-12-01 15:18:13Z
