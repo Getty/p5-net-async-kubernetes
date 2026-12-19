@@ -27,6 +27,16 @@ diag("MOCK mode: using MockTransport");
 
 my $loop = IO::Async::Loop->new;
 
+# The API server always sends spec for an HPA, and IO::K8s requires it
+# (autoscaling/v1: scaleTargetRef + maxReplicas are required).
+sub hpa_spec {
+    return {
+        scaleTargetRef => { apiVersion => 'apps/v1', kind => 'Deployment', name => 'web' },
+        minReplicas    => 1,
+        maxReplicas    => 5,
+    };
+}
+
 sub make_kube {
     MockTransport::reset();
     my $kube = Net::Async::Kubernetes->new(
@@ -101,7 +111,8 @@ subtest 'list() with a qualified name hits the qualified path and class' => sub 
         kind => 'HorizontalPodAutoscalerList', apiVersion => 'autoscaling/v1',
         items => [
             { kind => 'HorizontalPodAutoscaler', apiVersion => 'autoscaling/v1',
-              metadata => { name => 'web', namespace => 'default' } },
+              metadata => { name => 'web', namespace => 'default' },
+              spec => hpa_spec() },
         ],
     });
 
@@ -123,6 +134,7 @@ subtest 'get() with a qualified name hits the qualified path and class' => sub {
         '/apis/autoscaling/v1/namespaces/default/horizontalpodautoscalers/web', {
         kind => 'HorizontalPodAutoscaler', apiVersion => 'autoscaling/v1',
         metadata => { name => 'web', namespace => 'default' },
+        spec => hpa_spec(),
     });
 
     my $hpa = $kube->get('autoscaling/v1/HorizontalPodAutoscaler', 'web', namespace => 'default')->get;
@@ -164,6 +176,7 @@ subtest 'watcher() with a qualified name watches the qualified path and class' =
         { type => 'ADDED', object => {
             kind => 'HorizontalPodAutoscaler', apiVersion => 'autoscaling/v1',
             metadata => { name => 'web', namespace => 'default', resourceVersion => '10' },
+            spec => hpa_spec(),
         }},
     ]);
 
