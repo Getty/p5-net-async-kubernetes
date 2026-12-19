@@ -1,0 +1,22 @@
+---
+class: standard
+completed: 2026-12-19T07:46:21Z
+created: 2026-12-19T07:35:49Z
+id: 87
+priority: high
+started: 2026-12-19T07:38:23Z
+status: done
+tags:
+- tests
+- release
+title: 't/19-mock-qualified-gvk.t: the mock HPA has no spec, which IO::K8s 1.114 requires'
+updated: 2026-12-19T07:46:21Z
+---
+
+Against the local IO::K8s checkout (master, cd74a9a5 "Follow the v1.37.4 required lists verbatim"), HorizontalPodAutoscaler (autoscaling/v1) has spec required. t/19-mock-qualified-gvk.t serves an HPA item without spec, so list()/get() die with "Missing required arguments: spec" (Kubernetes/REST.pm 1819/1830); tests 4-5 fail, exit 255. Green against the older installed IO::K8s. Measured 2026-12-19 on main 3c66eba with PERL5LIB=io-k8s-p5/lib:kubernetes-rest/lib. The mock payload must look like what the API server sends (it always sends spec). Blocks the release of 0.014 together with IO-K8s 1.114. Note: k86 is marked done, but its commit 2f9834d sits only on worktree-k86-name-guards, not on main.
+
+2026-12-19 07:40 t/19: added realistic spec (scaleTargetRef apps/v1 Deployment web, minReplicas 1, maxReplicas 5) to the three HPA payloads (list item, get, watch event). Sweep of other mock payloads: Deployment/CronJob/Job/Service/Role/RoleBinding/Pod/HPA v1+v2 already carry required fields; no further change. prove -lr t/ green in mock mode.
+
+Fixed in ac1bc47 on branch k87-hpa-spec (based on 2f9834d = k86, a fast-forward of local main): t/19 HPA autoscaling/v1 mock payloads (list item, get response, watch ADDED) now carry spec (scaleTargetRef, minReplicas, maxReplicas); assertions unchanged. Sweep of all t/ mock payloads against IO::K8s master required lists: nothing else missing; the Gateway list item in t/40 has no spec, but IO::K8s marks it required => 'schema' (not enforced), left as is. Verified against local IO::K8s master + Kubernetes::REST checkouts, mock mode: prove -lr t/ Files=57 Tests=411 PASS; dzil test Files=59 Tests=416 PASS. Not run: maint/prove-pinned.sh, live mode. No Changes entry (test-only).
+
+2026-12-19 07:45 2026-12-19 Hub: Suite selbst nachgeprüft (gegen io-k8s-p5 + kubernetes-rest Checkouts, 57 Dateien, 411 Tests PASS), ac1bc47 per ff auf main, gepusht.
