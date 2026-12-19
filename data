@@ -1,0 +1,34 @@
+---
+class: standard
+completed: 2026-12-13T00:53:38Z
+created: 2026-12-05T04:14:41Z
+id: 86
+priority: low
+started: 2026-12-12T21:17:06Z
+status: done
+tags:
+- bug
+- names
+title: 'Name guards test for truth: a resource named 0 is refused'
+updated: 2026-12-19T07:39:08Z
+---
+
+Found from the Kubernetes::REST side (its k86, 2026-12-05). Kubernetes::REST now accepts "0" as a resource name and a namespace (defined && length instead of truth). Its build_path croaks on an empty name instead of returning the collection path.
+
+The name guards in lib/Net/Async/Kubernetes.pm (around lines 797, 895, 945, 1011, 1026 and 1364) still test for truth, so a resource named 0 is refused here. Switch them to defined && length, and keep refusing an empty name before any request.
+
+2026-12-12 21:21 Root cause: name guards used truth, so name '0' was refused. Switched all name guards to defined && length (get, update, update_status, patch/patch_status both forms, delete both forms, ensure, log, port_forward, port_forward_listen, exec, attach, cp_to_pod, cp_from_pod). Empty/undef still fail before any request. t/55 green. Also found: uninitialized warnings on undef name in get (~777) and _named_args (~1285), pre-existing, unchanged.
+
+2026-12-12 21:21 Done: name guards now defined && length in 16 sites in lib/Net/Async/Kubernetes.pm. Mock mode: t/55 green, prove -lr t/ green (57 files, 406 tests).
+
+2026-12-12 22:22 Review found same truthiness guard in Controller::update_status plus missing direct coverage for update_status, ensure, port_forward_listen and patch_status object form; returning to implementation test-first.
+
+2026-12-13 Verification finding: t/55 proves Red-Green, but does not directly cover the changed port_forward_listen name guard. Returning to implementation for targeted coverage, then re-review.
+
+2026-12-13 Release review not approved: Controller update_status still rejects name 0, direct regression coverage remains incomplete, and undef cases expose warnings. Returned to nak-worker for minimal fixes and new Red-Green; review will repeat.
+
+2026-12-13 Corrected release-audit interpretation: CPAN lag of the paired next versions is not a blocker. Local sibling sources provide IO::K8s 1.114 and Kubernetes::REST 1.115; maint/prove-pinned.sh is not executable against CPAN until their release. Revalidating with those local sources before landing.
+
+2026-12-13 Landed as 2f9834db1e46392e696020cb325021492341b112 on main after mock, local-sibling, build, and release-review checks.
+
+2026-12-19 07:39 Correction: 2f9834d was pushed to origin/main on 2026-12-13, but the local main checkout was never fast-forwarded (stayed on 3c66eba, behind 1). No cherry-pick: branch k87-hpa-spec is based on 2f9834d itself, so k86 reaches local main as a fast-forward together with k87, identical to origin/main. Fast-forward of local main is left to the hub (this session is confined to its worktree).
